@@ -1,7 +1,5 @@
 --==================================================
--- TDUONG HUB V2.3 - FULL EDITION
--- LocalScript
--- StarterPlayer > StarterPlayerScripts
+-- TDUONG HUB V2.3 - FULL + FORCE VISIBLE
 --==================================================
 
 local Players = game:GetService("Players")
@@ -17,10 +15,36 @@ local HttpService = game:GetService("HttpService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
--- Xóa giao diện cũ
-local old = playerGui:FindFirstChild("TDUONG_HUB")
-if old then
-	old:Destroy()
+local function resolveGuiParent()
+	if type(gethui) == "function" then
+		local ok, h = pcall(gethui)
+		if ok and typeof(h) == "Instance" then
+			return h
+		end
+	end
+	local okCore, core = pcall(function()
+		return game:GetService("CoreGui")
+	end)
+	if okCore and typeof(core) == "Instance" then
+		local okCan = pcall(function()
+			local probe = Instance.new("Frame")
+			probe.Parent = core
+			probe:Destroy()
+		end)
+		if okCan then
+			return core
+		end
+	end
+	return playerGui
+end
+
+local guiParent = resolveGuiParent()
+
+for _, target in ipairs({ playerGui, guiParent }) do
+	local old = target:FindFirstChild("TDUONG_HUB")
+	if old then
+		pcall(function() old:Destroy() end)
+	end
 end
 
 -- COLORS & INTERFACE SETTINGS
@@ -304,26 +328,28 @@ local function makeDraggable(frame, handle)
 end
 
 --==================================================
--- GUI & FLOATING BUTTONS
+-- GUI & FLOATING BUTTONS (MOUNT FIRST)
 --==================================================
 local gui = Instance.new("ScreenGui")
 gui.Name = "TDUONG_HUB"
 gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 999
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = playerGui
+gui.Parent = guiParent
 
 local toggle = Instance.new("TextButton")
 toggle.Name = "ToggleHubBtn"
-toggle.Size = UDim2.fromOffset(56, 56)
-toggle.Position = UDim2.new(0, 22, 0.5, -28)
+toggle.Size = UDim2.fromOffset(58, 58)
+toggle.Position = UDim2.new(0, 32, 0.3, 0)
 toggle.BackgroundColor3 = DARK
 toggle.Text = "TD"
 toggle.TextColor3 = WHITE
 toggle.Font = Enum.Font.GothamBold
 toggle.TextSize = 18
+toggle.ZIndex = 10
 toggle.Parent = gui
-corner(toggle, 15)
+corner(toggle, 16)
 local toggleStroke = stroke(toggle, ACCENT, 2)
 makeDraggable(toggle, toggle)
 registerAccent(function(col)
@@ -333,13 +359,14 @@ end)
 local freezeMiniBtn = Instance.new("TextButton")
 freezeMiniBtn.Name = "FreezeMiniBtn"
 freezeMiniBtn.Size = UDim2.fromOffset(58, 40)
-freezeMiniBtn.Position = UDim2.new(0, 22, 0.5, 42)
+freezeMiniBtn.Position = UDim2.new(0, 32, 0.3, 68)
 freezeMiniBtn.BackgroundColor3 = Color3.fromRGB(28, 38, 60)
 freezeMiniBtn.Text = "FRZ"
 freezeMiniBtn.TextColor3 = Color3.fromRGB(160, 215, 255)
 freezeMiniBtn.Font = Enum.Font.GothamBold
 freezeMiniBtn.TextSize = 13
 freezeMiniBtn.Visible = false
+freezeMiniBtn.ZIndex = 10
 freezeMiniBtn.Parent = gui
 corner(freezeMiniBtn, 10)
 stroke(freezeMiniBtn, Color3.fromRGB(90, 180, 255), 1.5)
@@ -348,13 +375,14 @@ makeDraggable(freezeMiniBtn, freezeMiniBtn)
 local fakeLagMiniBtn = Instance.new("TextButton")
 fakeLagMiniBtn.Name = "FakeLagMiniBtn"
 fakeLagMiniBtn.Size = UDim2.fromOffset(66, 40)
-fakeLagMiniBtn.Position = UDim2.new(0, 22, 0.5, 92)
+fakeLagMiniBtn.Position = UDim2.new(0, 32, 0.3, 118)
 fakeLagMiniBtn.BackgroundColor3 = Color3.fromRGB(28, 38, 60)
 fakeLagMiniBtn.Text = "LAG: OFF"
 fakeLagMiniBtn.TextColor3 = Color3.fromRGB(220, 230, 250)
 fakeLagMiniBtn.Font = Enum.Font.GothamBold
 fakeLagMiniBtn.TextSize = 11
 fakeLagMiniBtn.Visible = false
+fakeLagMiniBtn.ZIndex = 10
 fakeLagMiniBtn.Parent = gui
 corner(fakeLagMiniBtn, 10)
 stroke(fakeLagMiniBtn, Color3.fromRGB(115, 165, 255), 1.5)
@@ -364,10 +392,11 @@ makeDraggable(fakeLagMiniBtn, fakeLagMiniBtn)
 local statusHud = Instance.new("Frame")
 statusHud.Name = "StatusHUD"
 statusHud.Size = UDim2.fromOffset(225, 96)
-statusHud.Position = UDim2.new(1, -240, 0, 14)
+statusHud.Position = UDim2.new(1, -240, 0, 18)
 statusHud.BackgroundColor3 = DARK
 statusHud.BackgroundTransparency = 0.08
 statusHud.Visible = false
+statusHud.ZIndex = 9
 statusHud.Parent = gui
 corner(statusHud, 12)
 local hudStroke = stroke(statusHud, ACCENT, 1.2)
@@ -405,7 +434,8 @@ main.Name = "MainFrame"
 main.Size = UDim2.fromOffset(520, 330)
 main.Position = UDim2.new(0.5, -260, 0.5, -165)
 main.BackgroundColor3 = DARK
-main.Visible = false
+main.Visible = true
+main.ZIndex = 8
 main.Parent = gui
 corner(main, 14)
 local mainStroke = stroke(main, ACCENT, 1.5)
@@ -637,7 +667,7 @@ local function addButton(page, text, callback)
 		end
 
 		if callback then
-			callback(button)
+			pcall(callback, button)
 		end
 	end)
 
@@ -667,7 +697,7 @@ local function addToggle(page, name, default, callback)
 		state = v and true or false
 		render()
 		if not skipCallback and callback then
-			callback(state)
+			pcall(callback, state)
 		end
 	end
 
@@ -732,7 +762,7 @@ local function addNumberRow(page, titleText, defaultValue, minVal, maxVal, stepV
 	local function applyVal(v)
 		current = math.clamp(math.floor(v + 0.5), minVal, maxVal)
 		valLbl.Text = titleText .. ": " .. tostring(current)
-		if onValue then onValue(current) end
+		if onValue then pcall(onValue, current) end
 	end
 
 	minusBtn.Activated:Connect(function()
@@ -869,7 +899,7 @@ local function addSearchablePlayerSelector(page, titleText, initialName, onSelec
 		orbitTargetName = selectedTargetName
 		bangTargetName = selectedTargetName
 		flingTargetName = selectedTargetName
-		if onSelect then onSelect(selectedTargetName) end
+		if onSelect then pcall(onSelect, selectedTargetName) end
 		for _, sel in ipairs(selectors) do
 			if sel.box ~= searchBox then
 				sel.setBoxSilent(selectedTargetName)
@@ -2722,10 +2752,10 @@ addButton(settingsPage, "Reset interface position", function()
 	sidebar.Visible = true
 	content.Visible = true
 	applyMainSize()
-	toggle.Position = UDim2.new(0, 22, 0.5, -28)
-	freezeMiniBtn.Position = UDim2.new(0, 22, 0.5, 42)
-	fakeLagMiniBtn.Position = UDim2.new(0, 22, 0.5, 92)
-	statusHud.Position = UDim2.new(1, -240, 0, 14)
+	toggle.Position = UDim2.new(0, 32, 0.3, 0)
+	freezeMiniBtn.Position = UDim2.new(0, 32, 0.3, 68)
+	fakeLagMiniBtn.Position = UDim2.new(0, 32, 0.3, 118)
+	statusHud.Position = UDim2.new(1, -240, 0, 18)
 end)
 
 addButton(settingsPage, "Change accent color", function()
@@ -2760,7 +2790,7 @@ corner(aboutText, 10)
 --==================================================
 refreshPlayerListUI = function()
 	for _, sel in ipairs(selectors) do
-		sel.rebuild()
+		pcall(sel.rebuild)
 	end
 end
 
@@ -2772,8 +2802,8 @@ setTargetNameGlobal = function(name)
 	bangTargetName = selectedTargetName
 	flingTargetName = selectedTargetName
 	for _, sel in ipairs(selectors) do
-		sel.setBoxSilent(selectedTargetName)
-		sel.rebuild()
+		pcall(sel.setBoxSilent, selectedTargetName)
+		pcall(sel.rebuild)
 	end
 end
 
@@ -2784,13 +2814,13 @@ end)
 
 Players.PlayerRemoving:Connect(function(plr)
 	if string.lower(selectedTargetName) == string.lower(plr.Name) then
-		if spectateEnabled then stopSpectate() end
-		if aimEnabled then stopAim() end
+		if spectateEnabled then pcall(stopSpectate) end
+		if aimEnabled then pcall(stopAim) end
 	end
 	refreshPlayerListUI()
 end)
 
-refreshPlayerListUI()
+pcall(refreshPlayerListUI)
 
 --==================================================
 -- OPEN / CLOSE, MINIMIZE, CHARACTER RESET & HUD LOOP
@@ -2824,23 +2854,23 @@ end)
 
 player.CharacterAdded:Connect(function()
 	task.wait(0.25)
-	applySpeed()
-	applyJump()
-	if flying then startFly() end
-	if noclip then setNoclip(true) end
-	if infiniteJump then setInfiniteJump(true) end
-	if frozenEnabled then setFreezeState(true) end
-	if fakeLagActive then setFakeLagActive(true) end
-	if microHopEnabled then setMicroHop(true) end
-	if wobbleEnabled then setWobble(true) end
-	if fakeRagdollEnabled then setFakeRagdoll(true) end
-	if bounceLoopEnabled then setBounceLoop(true) end
-	if touchFlingEnabled then bindTouchFlingCharacter() end
-	if spectateEnabled then startSpectate() end
-	if freecamEnabled then startFreecam() end
-	if thirdPersonEnabled then setThirdPerson(true) end
-	if brightAmbientEnabled then setBrightAmbient(true) end
-	if xrayEnabled then setXRay(true) end
+	pcall(applySpeed)
+	pcall(applyJump)
+	if flying then pcall(startFly) end
+	if noclip then pcall(setNoclip, true) end
+	if infiniteJump then pcall(setInfiniteJump, true) end
+	if frozenEnabled then pcall(setFreezeState, true) end
+	if fakeLagActive then pcall(setFakeLagActive, true) end
+	if microHopEnabled then pcall(setMicroHop, true) end
+	if wobbleEnabled then pcall(setWobble, true) end
+	if fakeRagdollEnabled then pcall(setFakeRagdoll, true) end
+	if bounceLoopEnabled then pcall(setBounceLoop, true) end
+	if touchFlingEnabled then pcall(bindTouchFlingCharacter) end
+	if spectateEnabled then pcall(startSpectate) end
+	if freecamEnabled then pcall(startFreecam) end
+	if thirdPersonEnabled then pcall(setThirdPerson, true) end
+	if brightAmbientEnabled then pcall(setBrightAmbient, true) end
+	if xrayEnabled then pcall(setXRay, true) end
 end)
 
 RunService.RenderStepped:Connect(function(dt)
@@ -2862,11 +2892,7 @@ end)
 
 activeTabName = "Home"
 refreshTabsVisual()
+main.Visible = true
+applyMainSize()
 
-print("[TDUONG HUB V2.3] Full Edition loaded successfully")
-
-task.delay(1, function()
-	if gui.Parent then
-		print("[TDUONG HUB] Press TD to open the menu")
-	end
-end)
+print("[TDUONG HUB V2.3] Force-visible full edition loaded in:", tostring(guiParent))
