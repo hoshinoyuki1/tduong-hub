@@ -1,8 +1,10 @@
 --==================================================
--- TDUONG HUB V2.2
+-- TDUONG HUB V2.2 (DEBUG-READY)
 -- Roblox Studio - LocalScript
 -- StarterPlayer > StarterPlayerScripts
 --==================================================
+
+print("[TDUONG V2.2] Starting...")
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -296,7 +298,7 @@ gui.Parent = playerGui
 local toggleBtn = Instance.new("TextButton")
 toggleBtn.Name = "ToggleHubBtn"
 toggleBtn.Size = UDim2.new(0, 56, 0, 56)
-toggleBtn.Position = UDim2.new(0, 14, 0.5, -28)
+toggleBtn.Position = UDim2.new(0, 24, 0.5, -28)
 toggleBtn.BackgroundColor3 = DARK
 toggleBtn.Text = "TD"
 toggleBtn.TextColor3 = WHITE
@@ -310,7 +312,7 @@ makeDraggable(toggleBtn)
 local freezeMiniBtn = Instance.new("TextButton")
 freezeMiniBtn.Name = "FreezeMiniBtn"
 freezeMiniBtn.Size = UDim2.new(0, 58, 0, 40)
-freezeMiniBtn.Position = UDim2.new(0, 14, 0.5, 42)
+freezeMiniBtn.Position = UDim2.new(0, 24, 0.5, 42)
 freezeMiniBtn.BackgroundColor3 = Color3.fromRGB(28, 38, 60)
 freezeMiniBtn.Text = "FRZ"
 freezeMiniBtn.TextColor3 = Color3.fromRGB(160, 215, 255)
@@ -325,7 +327,7 @@ makeDraggable(freezeMiniBtn)
 local fakeLagMiniBtn = Instance.new("TextButton")
 fakeLagMiniBtn.Name = "FakeLagMiniBtn"
 fakeLagMiniBtn.Size = UDim2.new(0, 66, 0, 40)
-fakeLagMiniBtn.Position = UDim2.new(0, 14, 0.5, 92)
+fakeLagMiniBtn.Position = UDim2.new(0, 24, 0.5, 92)
 fakeLagMiniBtn.BackgroundColor3 = Color3.fromRGB(28, 38, 60)
 fakeLagMiniBtn.Text = "LAG: OFF"
 fakeLagMiniBtn.TextColor3 = Color3.fromRGB(220, 230, 250)
@@ -380,8 +382,8 @@ statusBody.Parent = statusHud
 --==================================================
 local main = Instance.new("Frame")
 main.Name = "MainFrame"
-main.Size = UDim2.new(0, 560, 0, 360)
-main.Position = UDim2.new(0.5, -280, 0.5, -180)
+main.Size = UDim2.new(0, 520, 0, 320)
+main.Position = UDim2.new(0.5, -260, 0.5, -160)
 main.BackgroundColor3 = DARK
 main.BackgroundTransparency = 0.04
 main.Visible = false
@@ -430,7 +432,7 @@ closeBtn.Parent = topBar
 addCorner(closeBtn, 7)
 
 local tabSide = Instance.new("ScrollingFrame")
-tabSide.Size = UDim2.new(0, 132, 1, -52)
+tabSide.Size = UDim2.new(0, 124, 1, -52)
 tabSide.Position = UDim2.new(0, 8, 0, 47)
 tabSide.BackgroundColor3 = PANEL
 tabSide.BackgroundTransparency = 0.25
@@ -455,8 +457,8 @@ tabLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
 end)
 
 local contentHolder = Instance.new("Frame")
-contentHolder.Size = UDim2.new(1, -154, 1, -52)
-contentHolder.Position = UDim2.new(0, 146, 0, 47)
+contentHolder.Size = UDim2.new(1, -146, 1, -52)
+contentHolder.Position = UDim2.new(0, 138, 0, 47)
 contentHolder.BackgroundTransparency = 1
 contentHolder.Parent = main
 
@@ -913,7 +915,7 @@ local function serverHopLowPop()
 			return game:HttpGet(url)
 		end)
 		if ok and raw then
-			local decoded = pcall(function()
+			pcall(function()
 				local data = HttpService:JSONDecode(raw)
 				local candidates = {}
 				if data and type(data.data) == "table" then
@@ -2641,7 +2643,7 @@ refreshPlayerListUI()
 local function setWindowOpen(open)
 	main.Visible = open
 	if open then
-		main.Size = UDim2.new(0, 560, 0, 360)
+		main.Size = UDim2.new(0, 520, 0, 320)
 	end
 end
 
@@ -2658,7 +2660,7 @@ minBtn.MouseButton1Click:Connect(function()
 	minimized = not minimized
 	tabSide.Visible = not minimized
 	contentHolder.Visible = not minimized
-	main.Size = minimized and UDim2.new(0, 560, 0, 42) or UDim2.new(0, 560, 0, 360)
+	main.Size = minimized and UDim2.new(0, 520, 0, 42) or UDim2.new(0, 520, 0, 320)
 	minBtn.Text = minimized and "+" or "-"
 end)
 
@@ -2704,3 +2706,5 @@ end)
 pages["Home"].Visible = true
 tabButtons["Home"].BackgroundColor3 = ACCENT
 tabButtons["Home"].TextColor3 = WHITE
+
+print("[TDUONG V2.2] Loaded OK! GUI parent:", tostring(gui.Parent))
