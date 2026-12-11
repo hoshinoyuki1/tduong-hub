@@ -1,10 +1,8 @@
 --==================================================
--- TDUONG HUB V2.2 (DEBUG-READY)
--- Roblox Studio - LocalScript
+-- TDUONG HUB V2.3 - FULL EDITION
+-- LocalScript
 -- StarterPlayer > StarterPlayerScripts
 --==================================================
-
-print("[TDUONG V2.2] Starting...")
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
@@ -19,13 +17,33 @@ local HttpService = game:GetService("HttpService")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
+-- Xóa giao diện cũ
 local old = playerGui:FindFirstChild("TDUONG_HUB")
-if old then old:Destroy() end
+if old then
+	old:Destroy()
+end
 
+-- COLORS & INTERFACE SETTINGS
 local ACCENT = Color3.fromRGB(55, 125, 255)
 local DARK = Color3.fromRGB(13, 19, 34)
 local PANEL = Color3.fromRGB(24, 34, 54)
 local WHITE = Color3.fromRGB(240, 245, 255)
+local MUTED = Color3.fromRGB(155, 175, 205)
+
+local showWelcomeMsg = true
+local interfaceAnimation = true
+local accentCallbacks = {}
+
+local function registerAccent(fn)
+	table.insert(accentCallbacks, fn)
+end
+
+local function setAccentColor(col)
+	ACCENT = col
+	for _, fn in ipairs(accentCallbacks) do
+		pcall(fn, ACCENT)
+	end
+end
 
 -- HOME & SYSTEM STATE
 local boostFPS = false
@@ -206,7 +224,7 @@ local touchFlingConnection
 local touchFlingCooldowns = {}
 
 --==================================================
--- CHARACTER & NOTIFICATION HELPERS
+-- HELPERS
 --==================================================
 local function getChar()
 	return player.Character
@@ -232,33 +250,41 @@ local function notify(title, text, duration)
 	end)
 end
 
+local function corner(obj, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius or 10)
+	c.Parent = obj
+	return c
+end
+
+local function stroke(obj, color, thickness)
+	local s = Instance.new("UIStroke")
+	s.Color = color or ACCENT
+	s.Thickness = thickness or 1
+	s.Transparency = 0.25
+	s.Parent = obj
+	return s
+end
+
 local function makeDraggable(frame, handle)
 	handle = handle or frame
 	local dragging = false
-	local dragInput, dragStart, startPos
+	local dragStart
+	local startPos
 
 	handle.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
 			dragging = true
 			dragStart = input.Position
 			startPos = frame.Position
-
-			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
-					dragging = false
-				end
-			end)
-		end
-	end)
-
-	handle.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-			dragInput = input
 		end
 	end)
 
 	UIS.InputChanged:Connect(function(input)
-		if input == dragInput and dragging then
+		if not dragging then return end
+		if input.UserInputType == Enum.UserInputType.MouseMovement
+			or input.UserInputType == Enum.UserInputType.Touch then
 			local delta = input.Position - dragStart
 			frame.Position = UDim2.new(
 				startPos.X.Scale,
@@ -268,51 +294,46 @@ local function makeDraggable(frame, handle)
 			)
 		end
 	end)
-end
 
-local function addCorner(obj, r)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, r or 8)
-	c.Parent = obj
-	return c
-end
-
-local function addStroke(obj, color, thickness)
-	local s = Instance.new("UIStroke")
-	s.Color = color or Color3.fromRGB(95, 130, 210)
-	s.Thickness = thickness or 1
-	s.Transparency = 0.35
-	s.Parent = obj
-	return s
+	UIS.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
 end
 
 --==================================================
--- SCREEN GUI & FLOATING BUTTONS
+-- GUI & FLOATING BUTTONS
 --==================================================
 local gui = Instance.new("ScreenGui")
 gui.Name = "TDUONG_HUB"
 gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = false
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = playerGui
 
-local toggleBtn = Instance.new("TextButton")
-toggleBtn.Name = "ToggleHubBtn"
-toggleBtn.Size = UDim2.new(0, 56, 0, 56)
-toggleBtn.Position = UDim2.new(0, 24, 0.5, -28)
-toggleBtn.BackgroundColor3 = DARK
-toggleBtn.Text = "TD"
-toggleBtn.TextColor3 = WHITE
-toggleBtn.Font = Enum.Font.GothamBold
-toggleBtn.TextSize = 16
-toggleBtn.Parent = gui
-addCorner(toggleBtn, 14)
-addStroke(toggleBtn, ACCENT, 1.5)
-makeDraggable(toggleBtn)
+local toggle = Instance.new("TextButton")
+toggle.Name = "ToggleHubBtn"
+toggle.Size = UDim2.fromOffset(56, 56)
+toggle.Position = UDim2.new(0, 22, 0.5, -28)
+toggle.BackgroundColor3 = DARK
+toggle.Text = "TD"
+toggle.TextColor3 = WHITE
+toggle.Font = Enum.Font.GothamBold
+toggle.TextSize = 18
+toggle.Parent = gui
+corner(toggle, 15)
+local toggleStroke = stroke(toggle, ACCENT, 2)
+makeDraggable(toggle, toggle)
+registerAccent(function(col)
+	toggleStroke.Color = col
+end)
 
 local freezeMiniBtn = Instance.new("TextButton")
 freezeMiniBtn.Name = "FreezeMiniBtn"
-freezeMiniBtn.Size = UDim2.new(0, 58, 0, 40)
-freezeMiniBtn.Position = UDim2.new(0, 24, 0.5, 42)
+freezeMiniBtn.Size = UDim2.fromOffset(58, 40)
+freezeMiniBtn.Position = UDim2.new(0, 22, 0.5, 42)
 freezeMiniBtn.BackgroundColor3 = Color3.fromRGB(28, 38, 60)
 freezeMiniBtn.Text = "FRZ"
 freezeMiniBtn.TextColor3 = Color3.fromRGB(160, 215, 255)
@@ -320,14 +341,14 @@ freezeMiniBtn.Font = Enum.Font.GothamBold
 freezeMiniBtn.TextSize = 13
 freezeMiniBtn.Visible = false
 freezeMiniBtn.Parent = gui
-addCorner(freezeMiniBtn, 10)
-addStroke(freezeMiniBtn, Color3.fromRGB(90, 180, 255), 1.5)
-makeDraggable(freezeMiniBtn)
+corner(freezeMiniBtn, 10)
+stroke(freezeMiniBtn, Color3.fromRGB(90, 180, 255), 1.5)
+makeDraggable(freezeMiniBtn, freezeMiniBtn)
 
 local fakeLagMiniBtn = Instance.new("TextButton")
 fakeLagMiniBtn.Name = "FakeLagMiniBtn"
-fakeLagMiniBtn.Size = UDim2.new(0, 66, 0, 40)
-fakeLagMiniBtn.Position = UDim2.new(0, 24, 0.5, 92)
+fakeLagMiniBtn.Size = UDim2.fromOffset(66, 40)
+fakeLagMiniBtn.Position = UDim2.new(0, 22, 0.5, 92)
 fakeLagMiniBtn.BackgroundColor3 = Color3.fromRGB(28, 38, 60)
 fakeLagMiniBtn.Text = "LAG: OFF"
 fakeLagMiniBtn.TextColor3 = Color3.fromRGB(220, 230, 250)
@@ -335,28 +356,29 @@ fakeLagMiniBtn.Font = Enum.Font.GothamBold
 fakeLagMiniBtn.TextSize = 11
 fakeLagMiniBtn.Visible = false
 fakeLagMiniBtn.Parent = gui
-addCorner(fakeLagMiniBtn, 10)
-addStroke(fakeLagMiniBtn, Color3.fromRGB(115, 165, 255), 1.5)
-makeDraggable(fakeLagMiniBtn)
+corner(fakeLagMiniBtn, 10)
+stroke(fakeLagMiniBtn, Color3.fromRGB(115, 165, 255), 1.5)
+makeDraggable(fakeLagMiniBtn, fakeLagMiniBtn)
 
---==================================================
 -- STATUS HUD
---==================================================
 local statusHud = Instance.new("Frame")
 statusHud.Name = "StatusHUD"
-statusHud.Size = UDim2.new(0, 225, 0, 96)
+statusHud.Size = UDim2.fromOffset(225, 96)
 statusHud.Position = UDim2.new(1, -240, 0, 14)
 statusHud.BackgroundColor3 = DARK
 statusHud.BackgroundTransparency = 0.08
 statusHud.Visible = false
 statusHud.Parent = gui
-addCorner(statusHud, 12)
-addStroke(statusHud, ACCENT, 1.2)
-makeDraggable(statusHud)
+corner(statusHud, 12)
+local hudStroke = stroke(statusHud, ACCENT, 1.2)
+makeDraggable(statusHud, statusHud)
+registerAccent(function(col)
+	hudStroke.Color = col
+end)
 
 local statusTitle = Instance.new("TextLabel")
 statusTitle.Size = UDim2.new(1, -16, 0, 22)
-statusTitle.Position = UDim2.new(0, 10, 0, 6)
+statusTitle.Position = UDim2.fromOffset(10, 6)
 statusTitle.BackgroundTransparency = 1
 statusTitle.Text = "TDUONG STATUS"
 statusTitle.TextColor3 = Color3.fromRGB(120, 180, 255)
@@ -367,7 +389,7 @@ statusTitle.Parent = statusHud
 
 local statusBody = Instance.new("TextLabel")
 statusBody.Size = UDim2.new(1, -16, 1, -32)
-statusBody.Position = UDim2.new(0, 10, 0, 28)
+statusBody.Position = UDim2.fromOffset(10, 28)
 statusBody.BackgroundTransparency = 1
 statusBody.Text = "FPS: 60 | Ping: 0ms\nPos: 0, 0, 0"
 statusBody.TextColor3 = WHITE
@@ -377,211 +399,268 @@ statusBody.TextXAlignment = Enum.TextXAlignment.Left
 statusBody.TextYAlignment = Enum.TextYAlignment.Top
 statusBody.Parent = statusHud
 
---==================================================
 -- MAIN WINDOW
---==================================================
 local main = Instance.new("Frame")
 main.Name = "MainFrame"
-main.Size = UDim2.new(0, 520, 0, 320)
-main.Position = UDim2.new(0.5, -260, 0.5, -160)
+main.Size = UDim2.fromOffset(520, 330)
+main.Position = UDim2.new(0.5, -260, 0.5, -165)
 main.BackgroundColor3 = DARK
-main.BackgroundTransparency = 0.04
 main.Visible = false
 main.Parent = gui
-addCorner(main, 14)
-addStroke(main, ACCENT, 1.5)
-
-local topBar = Instance.new("Frame")
-topBar.Size = UDim2.new(1, 0, 0, 42)
-topBar.BackgroundColor3 = PANEL
-topBar.Parent = main
-addCorner(topBar, 14)
-makeDraggable(main, topBar)
-
-local titleLbl = Instance.new("TextLabel")
-titleLbl.Size = UDim2.new(1, -120, 1, 0)
-titleLbl.Position = UDim2.new(0, 14, 0, 0)
-titleLbl.BackgroundTransparency = 1
-titleLbl.Text = "TDUONG HUB  |  V2.2"
-titleLbl.TextColor3 = WHITE
-titleLbl.Font = Enum.Font.GothamBold
-titleLbl.TextSize = 15
-titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-titleLbl.Parent = topBar
-
-local minBtn = Instance.new("TextButton")
-minBtn.Size = UDim2.new(0, 32, 0, 28)
-minBtn.Position = UDim2.new(1, -74, 0.5, -14)
-minBtn.BackgroundColor3 = Color3.fromRGB(38, 52, 82)
-minBtn.Text = "-"
-minBtn.TextColor3 = WHITE
-minBtn.Font = Enum.Font.GothamBold
-minBtn.TextSize = 16
-minBtn.Parent = topBar
-addCorner(minBtn, 7)
-
-local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.new(0, 32, 0, 28)
-closeBtn.Position = UDim2.new(1, -38, 0.5, -14)
-closeBtn.BackgroundColor3 = Color3.fromRGB(165, 45, 65)
-closeBtn.Text = "X"
-closeBtn.TextColor3 = WHITE
-closeBtn.Font = Enum.Font.GothamBold
-closeBtn.TextSize = 14
-closeBtn.Parent = topBar
-addCorner(closeBtn, 7)
-
-local tabSide = Instance.new("ScrollingFrame")
-tabSide.Size = UDim2.new(0, 124, 1, -52)
-tabSide.Position = UDim2.new(0, 8, 0, 47)
-tabSide.BackgroundColor3 = PANEL
-tabSide.BackgroundTransparency = 0.25
-tabSide.ScrollBarThickness = 3
-tabSide.CanvasSize = UDim2.new(0, 0, 0, 0)
-tabSide.Parent = main
-addCorner(tabSide, 10)
-
-local tabLayout = Instance.new("UIListLayout")
-tabLayout.Padding = UDim.new(0, 5)
-tabLayout.Parent = tabSide
-
-local tabPad = Instance.new("UIPadding")
-tabPad.PaddingTop = UDim.new(0, 6)
-tabPad.PaddingBottom = UDim.new(0, 6)
-tabPad.PaddingLeft = UDim.new(0, 6)
-tabPad.PaddingRight = UDim.new(0, 6)
-tabPad.Parent = tabSide
-
-tabLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-	tabSide.CanvasSize = UDim2.new(0, 0, 0, tabLayout.AbsoluteContentSize.Y + 14)
+corner(main, 14)
+local mainStroke = stroke(main, ACCENT, 1.5)
+registerAccent(function(col)
+	mainStroke.Color = col
 end)
 
-local contentHolder = Instance.new("Frame")
-contentHolder.Size = UDim2.new(1, -146, 1, -52)
-contentHolder.Position = UDim2.new(0, 138, 0, 47)
-contentHolder.BackgroundTransparency = 1
-contentHolder.Parent = main
+local minimized = false
+local isSmallViewport = false
 
---==================================================
--- UI BUILDER HELPERS (SINGLE-LINE CONTROLS)
---==================================================
+local function applyMainSize()
+	local camera = workspace.CurrentCamera
+	if not camera then return end
+	local viewport = camera.ViewportSize
+	isSmallViewport = viewport.X < 600
+
+	if minimized then
+		if isSmallViewport then
+			main.Size = UDim2.new(0.92, 0, 0, 43)
+			main.Position = UDim2.new(0.04, 0, 0.14, 0)
+		else
+			main.Size = UDim2.fromOffset(520, 43)
+			main.Position = UDim2.new(0.5, -260, 0.5, -165)
+		end
+	else
+		if isSmallViewport then
+			main.Size = UDim2.new(0.92, 0, 0.72, 0)
+			main.Position = UDim2.new(0.04, 0, 0.14, 0)
+		else
+			main.Size = UDim2.fromOffset(520, 330)
+			main.Position = UDim2.new(0.5, -260, 0.5, -165)
+		end
+	end
+end
+
+applyMainSize()
+
+if workspace.CurrentCamera then
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(applyMainSize)
+end
+
+-- TOP BAR
+local top = Instance.new("Frame")
+top.Size = UDim2.new(1, 0, 0, 43)
+top.BackgroundColor3 = PANEL
+top.Parent = main
+corner(top, 14)
+makeDraggable(main, top)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -110, 1, 0)
+title.Position = UDim2.fromOffset(14, 0)
+title.BackgroundTransparency = 1
+title.Text = "TDUONG HUB  |  V2.3"
+title.TextColor3 = WHITE
+title.Font = Enum.Font.GothamBold
+title.TextSize = 15
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = top
+registerAccent(function(col)
+	title.TextColor3 = col
+end)
+
+local close = Instance.new("TextButton")
+close.Size = UDim2.fromOffset(32, 28)
+close.Position = UDim2.new(1, -40, 0.5, -14)
+close.BackgroundColor3 = Color3.fromRGB(170, 50, 65)
+close.Text = "X"
+close.TextColor3 = WHITE
+close.Font = Enum.Font.GothamBold
+close.TextSize = 14
+close.Parent = top
+corner(close, 7)
+
+local minimize = Instance.new("TextButton")
+minimize.Size = UDim2.fromOffset(32, 28)
+minimize.Position = UDim2.new(1, -78, 0.5, -14)
+minimize.BackgroundColor3 = Color3.fromRGB(45, 65, 100)
+minimize.Text = "-"
+minimize.TextColor3 = WHITE
+minimize.Font = Enum.Font.GothamBold
+minimize.TextSize = 18
+minimize.Parent = top
+corner(minimize, 7)
+
+-- SIDEBAR
+local sidebar = Instance.new("ScrollingFrame")
+sidebar.Size = UDim2.new(0, 120, 1, -53)
+sidebar.Position = UDim2.fromOffset(8, 48)
+sidebar.BackgroundColor3 = PANEL
+sidebar.BorderSizePixel = 0
+sidebar.ScrollBarThickness = 3
+sidebar.AutomaticCanvasSize = Enum.AutomaticSize.Y
+sidebar.CanvasSize = UDim2.new()
+sidebar.Parent = main
+corner(sidebar, 10)
+
+local sideLayout = Instance.new("UIListLayout")
+sideLayout.Padding = UDim.new(0, 7)
+sideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+sideLayout.SortOrder = Enum.SortOrder.LayoutOrder
+sideLayout.Parent = sidebar
+
+local sidePadding = Instance.new("UIPadding")
+sidePadding.PaddingTop = UDim.new(0, 8)
+sidePadding.PaddingBottom = UDim.new(0, 8)
+sidePadding.PaddingLeft = UDim.new(0, 6)
+sidePadding.PaddingRight = UDim.new(0, 6)
+sidePadding.Parent = sidebar
+
+-- CONTENT
+local content = Instance.new("Frame")
+content.Size = UDim2.new(1, -142, 1, -53)
+content.Position = UDim2.fromOffset(134, 48)
+content.BackgroundTransparency = 1
+content.Parent = main
+
 local pages = {}
 local tabButtons = {}
+local activeTabName = "Home"
+
+local function refreshTabsVisual()
+	for tabName, page in pairs(pages) do
+		page.Visible = tabName == activeTabName
+	end
+	for tabName, tab in pairs(tabButtons) do
+		tab.BackgroundColor3 = tabName == activeTabName and ACCENT or PANEL
+		tab.TextColor3 = tabName == activeTabName and WHITE or MUTED
+	end
+end
+
+registerAccent(function()
+	refreshTabsVisual()
+end)
 
 local function createPage(name)
 	local page = Instance.new("ScrollingFrame")
-	page.Name = name .. "_Page"
-	page.Size = UDim2.new(1, 0, 1, 0)
+	page.Name = name .. "Page"
+	page.Size = UDim2.fromScale(1, 1)
 	page.BackgroundTransparency = 1
-	page.ScrollBarThickness = 4
-	page.CanvasSize = UDim2.new(0, 0, 0, 0)
+	page.BorderSizePixel = 0
+	page.ScrollBarThickness = 3
+	page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	page.CanvasSize = UDim2.new()
 	page.Visible = false
-	page.Parent = contentHolder
+	page.Parent = content
 
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 7)
+	layout.Padding = UDim.new(0, 8)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = page
 
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop = UDim.new(0, 4)
-	pad.PaddingBottom = UDim.new(0, 10)
-	pad.PaddingLeft = UDim.new(0, 2)
-	pad.PaddingRight = UDim.new(0, 6)
-	pad.Parent = page
-
-	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		page.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 18)
-	end)
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, 5)
+	padding.PaddingBottom = UDim.new(0, 10)
+	padding.PaddingRight = UDim.new(0, 7)
+	padding.Parent = page
 
 	pages[name] = page
 	return page
 end
 
-local function createTabButton(name, order)
-	local btn = Instance.new("TextButton")
-	btn.Name = name .. "_Tab"
-	btn.Size = UDim2.new(1, 0, 0, 34)
-	btn.LayoutOrder = order
-	btn.BackgroundColor3 = Color3.fromRGB(30, 42, 68)
-	btn.Text = name
-	btn.TextColor3 = Color3.fromRGB(185, 200, 230)
-	btn.Font = Enum.Font.GothamSemibold
-	btn.TextSize = 13
-	btn.Parent = tabSide
-	addCorner(btn, 8)
+local function createTab(name, order)
+	local button = Instance.new("TextButton")
+	button.Name = name .. "Tab"
+	button.Size = UDim2.new(1, 0, 0, 35)
+	button.LayoutOrder = order
+	button.BackgroundColor3 = PANEL
+	button.Text = name
+	button.TextColor3 = MUTED
+	button.Font = Enum.Font.GothamSemibold
+	button.TextSize = 12
+	button.Parent = sidebar
+	corner(button, 8)
 
-	btn.MouseButton1Click:Connect(function()
-		for k, p in pairs(pages) do
-			p.Visible = (k == name)
-		end
-		for k, b in pairs(tabButtons) do
-			if k == name then
-				b.BackgroundColor3 = ACCENT
-				b.TextColor3 = WHITE
-			else
-				b.BackgroundColor3 = Color3.fromRGB(30, 42, 68)
-				b.TextColor3 = Color3.fromRGB(185, 200, 230)
-			end
-		end
+	button.Activated:Connect(function()
+		activeTabName = name
+		refreshTabsVisual()
 	end)
 
-	tabButtons[name] = btn
-	return btn
+	tabButtons[name] = button
+	return button
 end
 
 local function addSection(page, text)
-	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(1, 0, 0, 22)
-	lbl.BackgroundTransparency = 1
-	lbl.Text = text
-	lbl.TextColor3 = Color3.fromRGB(125, 180, 255)
-	lbl.Font = Enum.Font.GothamBold
-	lbl.TextSize = 12
-	lbl.TextXAlignment = Enum.TextXAlignment.Left
-	lbl.Parent = page
-	return lbl
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, 0, 27)
+	label.BackgroundTransparency = 1
+	label.Text = text
+	label.TextColor3 = ACCENT
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 13
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.Parent = page
+	registerAccent(function(col)
+		if label and label.Parent then
+			label.TextColor3 = col
+		end
+	end)
+	return label
 end
 
 local function addButton(page, text, callback)
-	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1, 0, 0, 34)
-	btn.BackgroundColor3 = PANEL
-	btn.Text = text
-	btn.TextColor3 = WHITE
-	btn.Font = Enum.Font.GothamSemibold
-	btn.TextSize = 12
-	btn.TextTruncate = Enum.TextTruncate.AtEnd
-	btn.Parent = page
-	addCorner(btn, 8)
-	addStroke(btn, Color3.fromRGB(70, 100, 165), 1)
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.new(1, 0, 0, 36)
+	button.BackgroundColor3 = PANEL
+	button.Text = text
+	button.TextColor3 = WHITE
+	button.Font = Enum.Font.GothamSemibold
+	button.TextSize = 12
+	button.TextTruncate = Enum.TextTruncate.AtEnd
+	button.Parent = page
+	corner(button, 8)
+	stroke(button, Color3.fromRGB(70, 100, 165), 1)
 
-	btn.MouseButton1Click:Connect(function()
-		TweenService:Create(btn, TweenInfo.new(0.1), { BackgroundColor3 = ACCENT }):Play()
-		task.delay(0.12, function()
-			if btn and btn.Parent then
-				TweenService:Create(btn, TweenInfo.new(0.14), { BackgroundColor3 = PANEL }):Play()
-			end
-		end)
-		if callback then callback(btn) end
+	button.Activated:Connect(function()
+		if interfaceAnimation then
+			TweenService:Create(button, TweenInfo.new(0.12), {
+				BackgroundColor3 = ACCENT
+			}):Play()
+
+			task.delay(0.15, function()
+				if button.Parent then
+					TweenService:Create(button, TweenInfo.new(0.12), {
+						BackgroundColor3 = PANEL
+					}):Play()
+				end
+			end)
+		end
+
+		if callback then
+			callback(button)
+		end
 	end)
-	return btn
+
+	return button
 end
 
-local function addToggle(page, labelText, initialState, callback)
-	local state = initialState or false
-	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1, 0, 0, 34)
-	btn.Font = Enum.Font.GothamSemibold
-	btn.TextSize = 12
-	btn.TextTruncate = Enum.TextTruncate.AtEnd
-	btn.Parent = page
-	addCorner(btn, 8)
+local function addToggle(page, name, default, callback)
+	local state = default or false
+
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.new(1, 0, 0, 36)
+	button.Font = Enum.Font.GothamSemibold
+	button.TextSize = 12
+	button.TextTruncate = Enum.TextTruncate.AtEnd
+	button.Parent = page
+	corner(button, 8)
+	local bStroke = stroke(button, Color3.fromRGB(70, 100, 165), 1)
 
 	local function render()
-		btn.Text = labelText .. ": " .. (state and "ON" or "OFF")
-		btn.BackgroundColor3 = state and Color3.fromRGB(34, 92, 195) or PANEL
-		btn.TextColor3 = state and WHITE or Color3.fromRGB(205, 215, 235)
-		addStroke(btn, state and Color3.fromRGB(115, 175, 255) or Color3.fromRGB(70, 100, 165), 1)
+		button.Text = name .. ": " .. (state and "ON" or "OFF")
+		button.BackgroundColor3 = state and Color3.fromRGB(35, 90, 175) or PANEL
+		button.TextColor3 = WHITE
+		bStroke.Color = state and ACCENT or Color3.fromRGB(70, 100, 165)
 	end
 
 	local function setState(v, skipCallback)
@@ -592,35 +671,41 @@ local function addToggle(page, labelText, initialState, callback)
 		end
 	end
 
+	registerAccent(function()
+		if button and button.Parent then
+			render()
+		end
+	end)
+
 	render()
 
-	btn.MouseButton1Click:Connect(function()
+	button.Activated:Connect(function()
 		setState(not state, false)
 	end)
 
-	return btn, setState
+	return button, setState
 end
 
 local function addNumberRow(page, titleText, defaultValue, minVal, maxVal, stepVal, onValue)
 	local current = math.clamp(tonumber(defaultValue) or minVal, minVal, maxVal)
 
 	local row = Instance.new("Frame")
-	row.Size = UDim2.new(1, 0, 0, 34)
+	row.Size = UDim2.new(1, 0, 0, 36)
 	row.BackgroundColor3 = PANEL
 	row.Parent = page
-	addCorner(row, 8)
-	addStroke(row, Color3.fromRGB(70, 100, 165), 1)
+	corner(row, 8)
+	stroke(row, Color3.fromRGB(70, 100, 165), 1)
 
 	local minusBtn = Instance.new("TextButton")
 	minusBtn.Size = UDim2.new(0, 36, 1, -6)
-	minusBtn.Position = UDim2.new(0, 3, 0, 3)
+	minusBtn.Position = UDim2.fromOffset(3, 3)
 	minusBtn.BackgroundColor3 = Color3.fromRGB(34, 48, 78)
 	minusBtn.Text = "-"
 	minusBtn.TextColor3 = WHITE
 	minusBtn.Font = Enum.Font.GothamBold
 	minusBtn.TextSize = 15
 	minusBtn.Parent = row
-	addCorner(minusBtn, 6)
+	corner(minusBtn, 6)
 
 	local plusBtn = Instance.new("TextButton")
 	plusBtn.Size = UDim2.new(0, 36, 1, -6)
@@ -631,11 +716,11 @@ local function addNumberRow(page, titleText, defaultValue, minVal, maxVal, stepV
 	plusBtn.Font = Enum.Font.GothamBold
 	plusBtn.TextSize = 15
 	plusBtn.Parent = row
-	addCorner(plusBtn, 6)
+	corner(plusBtn, 6)
 
 	local valLbl = Instance.new("TextLabel")
 	valLbl.Size = UDim2.new(1, -84, 1, 0)
-	valLbl.Position = UDim2.new(0, 42, 0, 0)
+	valLbl.Position = UDim2.fromOffset(42, 0)
 	valLbl.BackgroundTransparency = 1
 	valLbl.Text = titleText .. ": " .. tostring(current)
 	valLbl.TextColor3 = WHITE
@@ -650,11 +735,11 @@ local function addNumberRow(page, titleText, defaultValue, minVal, maxVal, stepV
 		if onValue then onValue(current) end
 	end
 
-	minusBtn.MouseButton1Click:Connect(function()
+	minusBtn.Activated:Connect(function()
 		applyVal(current - stepVal)
 	end)
 
-	plusBtn.MouseButton1Click:Connect(function()
+	plusBtn.Activated:Connect(function()
 		applyVal(current + stepVal)
 	end)
 
@@ -668,12 +753,12 @@ local function addSearchablePlayerSelector(page, titleText, initialName, onSelec
 	frame.Size = UDim2.new(1, 0, 0, 148)
 	frame.BackgroundColor3 = Color3.fromRGB(17, 25, 42)
 	frame.Parent = page
-	addCorner(frame, 10)
-	addStroke(frame, Color3.fromRGB(70, 105, 175), 1)
+	corner(frame, 10)
+	stroke(frame, Color3.fromRGB(70, 105, 175), 1)
 
 	local header = Instance.new("TextLabel")
 	header.Size = UDim2.new(1, -16, 0, 20)
-	header.Position = UDim2.new(0, 8, 0, 4)
+	header.Position = UDim2.fromOffset(8, 4)
 	header.BackgroundTransparency = 1
 	header.Text = titleText
 	header.TextColor3 = Color3.fromRGB(130, 185, 255)
@@ -684,7 +769,7 @@ local function addSearchablePlayerSelector(page, titleText, initialName, onSelec
 
 	local searchBox = Instance.new("TextBox")
 	searchBox.Size = UDim2.new(1, -16, 0, 28)
-	searchBox.Position = UDim2.new(0, 8, 0, 25)
+	searchBox.Position = UDim2.fromOffset(8, 25)
 	searchBox.BackgroundColor3 = Color3.fromRGB(25, 36, 60)
 	searchBox.Text = initialName or ""
 	searchBox.PlaceholderText = "Search player..."
@@ -694,17 +779,18 @@ local function addSearchablePlayerSelector(page, titleText, initialName, onSelec
 	searchBox.TextSize = 12
 	searchBox.ClearTextOnFocus = false
 	searchBox.Parent = frame
-	addCorner(searchBox, 7)
-	addStroke(searchBox, Color3.fromRGB(80, 115, 185), 1)
+	corner(searchBox, 7)
+	stroke(searchBox, Color3.fromRGB(80, 115, 185), 1)
 
 	local listScroll = Instance.new("ScrollingFrame")
 	listScroll.Size = UDim2.new(1, -16, 0, 82)
-	listScroll.Position = UDim2.new(0, 8, 0, 58)
+	listScroll.Position = UDim2.fromOffset(8, 58)
 	listScroll.BackgroundColor3 = Color3.fromRGB(13, 20, 35)
+	listScroll.BorderSizePixel = 0
 	listScroll.ScrollBarThickness = 3
 	listScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
 	listScroll.Parent = frame
-	addCorner(listScroll, 7)
+	corner(listScroll, 7)
 
 	local listLayout = Instance.new("UIListLayout")
 	listLayout.Padding = UDim.new(0, 4)
@@ -751,9 +837,9 @@ local function addSearchablePlayerSelector(page, titleText, initialName, onSelec
 					itemBtn.TextSize = 11
 					itemBtn.TextTruncate = Enum.TextTruncate.AtEnd
 					itemBtn.Parent = listScroll
-					addCorner(itemBtn, 6)
+					corner(itemBtn, 6)
 
-					itemBtn.MouseButton1Click:Connect(function()
+					itemBtn.Activated:Connect(function()
 						if setTargetNameGlobal then
 							setTargetNameGlobal(uname)
 						end
@@ -807,7 +893,7 @@ local function addSearchablePlayerSelector(page, titleText, initialName, onSelec
 end
 
 --==================================================
--- CREATE TABS & PAGES (HOME FIRST)
+-- CREATE TABS & PAGES (V2.3 + FULL V2.2)
 --==================================================
 local tabNames = {
 	"Home",
@@ -816,11 +902,13 @@ local tabNames = {
 	"Teleport",
 	"Visual",
 	"Fun",
-	"Troll"
+	"Troll",
+	"Settings",
+	"About"
 }
 
 for idx, name in ipairs(tabNames) do
-	createTabButton(name, idx)
+	createTab(name, idx)
 	createPage(name)
 end
 
@@ -831,6 +919,8 @@ local tpPage = pages["Teleport"]
 local visPage = pages["Visual"]
 local funPage = pages["Fun"]
 local trollPage = pages["Troll"]
+local settingsPage = pages["Settings"]
+local aboutPage = pages["About"]
 
 --==================================================
 -- CORE FUNCTIONS
@@ -1389,7 +1479,7 @@ local function setFreezeState(state)
 	end
 end
 
-freezeMiniBtn.MouseButton1Click:Connect(function()
+freezeMiniBtn.Activated:Connect(function()
 	setFreezeState(not frozenEnabled)
 end)
 
@@ -1454,7 +1544,7 @@ local function setFakeLagMenu(state)
 	if syncFakeLagMenuUI then syncFakeLagMenuUI(fakeLagMenuEnabled) end
 end
 
-fakeLagMiniBtn.MouseButton1Click:Connect(function()
+fakeLagMiniBtn.Activated:Connect(function()
 	setFakeLagActive(not fakeLagActive)
 end)
 
@@ -1730,14 +1820,14 @@ local function updateEspVisuals()
 					if not bb then
 						bb = Instance.new("BillboardGui")
 						bb.Name = "TAG_" .. key
-						bb.Size = UDim2.new(0, 175, 0, 34)
+						bb.Size = UDim2.fromOffset(175, 34)
 						bb.StudsOffset = Vector3.new(0, 2.8, 0)
 						bb.AlwaysOnTop = true
 						bb.Parent = folder
 
 						local lbl = Instance.new("TextLabel")
 						lbl.Name = "Info"
-						lbl.Size = UDim2.new(1, 0, 1, 0)
+						lbl.Size = UDim2.fromScale(1, 1)
 						lbl.BackgroundColor3 = Color3.fromRGB(15, 22, 38)
 						lbl.BackgroundTransparency = 0.25
 						lbl.TextColor3 = WHITE
@@ -1745,8 +1835,8 @@ local function updateEspVisuals()
 						lbl.TextSize = 11
 						lbl.TextStrokeTransparency = 0.25
 						lbl.Parent = bb
-						addCorner(lbl, 6)
-						addStroke(lbl, outlineCol, 1)
+						corner(lbl, 6)
+						stroke(lbl, outlineCol, 1)
 					end
 
 					bb.Adornee = head
@@ -1820,13 +1910,13 @@ local function createPortalPart(name, cframe, color)
 	p.Parent = workspace
 
 	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.new(0, 74, 0, 22)
+	bb.Size = UDim2.fromOffset(74, 22)
 	bb.StudsOffset = Vector3.new(0, 4.2, 0)
 	bb.AlwaysOnTop = true
 	bb.Parent = p
 
 	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(1, 0, 1, 0)
+	lbl.Size = UDim2.fromScale(1, 1)
 	lbl.BackgroundColor3 = Color3.fromRGB(16, 24, 42)
 	lbl.BackgroundTransparency = 0.2
 	lbl.Text = name == "TduongPortalA" and "PORTAL A" or "PORTAL B"
@@ -1834,7 +1924,7 @@ local function createPortalPart(name, cframe, color)
 	lbl.Font = Enum.Font.GothamBold
 	lbl.TextSize = 11
 	lbl.Parent = bb
-	addCorner(lbl, 6)
+	corner(lbl, 6)
 
 	return p
 end
@@ -1985,8 +2075,20 @@ local function setTouchFling(state)
 end
 
 --==================================================
--- HOME TAB (QUICK ESSENTIALS + SERVER HOP)
+-- HOME TAB (V2.3 WELCOME + V2.2 ESSENTIALS & CONFIG)
 --==================================================
+addSection(homePage, "WELCOME")
+
+local welcome = Instance.new("TextLabel")
+welcome.Size = UDim2.new(1, 0, 0, 62)
+welcome.BackgroundColor3 = PANEL
+welcome.Text = "Welcome to TDUONG HUB!\nHello, " .. player.DisplayName
+welcome.TextColor3 = WHITE
+welcome.Font = Enum.Font.GothamSemibold
+welcome.TextSize = 14
+welcome.Parent = homePage
+corner(welcome, 10)
+
 addSection(homePage, "QUICK ESSENTIALS")
 addToggle(homePage, "Status HUD", false, function(state)
 	statusHud.Visible = state
@@ -2601,6 +2703,59 @@ addButton(trollPage, "Side Knock", function()
 end)
 
 --==================================================
+-- SETTINGS TAB
+--==================================================
+addSection(settingsPage, "INTERFACE SETTINGS")
+
+addToggle(settingsPage, "Show welcome message", true, function(state)
+	showWelcomeMsg = state
+	welcome.Visible = state
+end)
+
+addToggle(settingsPage, "Interface animation", true, function(state)
+	interfaceAnimation = state
+end)
+
+addButton(settingsPage, "Reset interface position", function()
+	minimized = false
+	minimize.Text = "-"
+	sidebar.Visible = true
+	content.Visible = true
+	applyMainSize()
+	toggle.Position = UDim2.new(0, 22, 0.5, -28)
+	freezeMiniBtn.Position = UDim2.new(0, 22, 0.5, 42)
+	fakeLagMiniBtn.Position = UDim2.new(0, 22, 0.5, 92)
+	statusHud.Position = UDim2.new(1, -240, 0, 14)
+end)
+
+addButton(settingsPage, "Change accent color", function()
+	local colors = {
+		Color3.fromRGB(55, 125, 255),
+		Color3.fromRGB(160, 90, 255),
+		Color3.fromRGB(30, 190, 140),
+		Color3.fromRGB(255, 130, 60)
+	}
+	local current = math.random(1, #colors)
+	setAccentColor(colors[current])
+end)
+
+--==================================================
+-- ABOUT TAB
+--==================================================
+addSection(aboutPage, "TDUONG HUB")
+
+local aboutText = Instance.new("TextLabel")
+aboutText.Size = UDim2.new(1, 0, 0, 125)
+aboutText.BackgroundColor3 = PANEL
+aboutText.Text = "TDUONG HUB V2.3\n\nFull Edition\n\nMerged V2.3 UI with all V2.2 features.\nHome, Player, Main, Teleport, Visual, Fun, Troll."
+aboutText.TextColor3 = WHITE
+aboutText.Font = Enum.Font.Gotham
+aboutText.TextSize = 13
+aboutText.TextWrapped = true
+aboutText.Parent = aboutPage
+corner(aboutText, 10)
+
+--==================================================
 -- REALTIME PLAYER LIST SYNC
 --==================================================
 refreshPlayerListUI = function()
@@ -2638,30 +2793,33 @@ end)
 refreshPlayerListUI()
 
 --==================================================
--- WINDOW CONTROLS, CHARACTER RESET & HUD LOOP
+-- OPEN / CLOSE, MINIMIZE, CHARACTER RESET & HUD LOOP
 --==================================================
-local function setWindowOpen(open)
-	main.Visible = open
-	if open then
-		main.Size = UDim2.new(0, 520, 0, 320)
-	end
+local function openHub()
+	main.Visible = true
+	applyMainSize()
 end
 
-toggleBtn.MouseButton1Click:Connect(function()
-	setWindowOpen(not main.Visible)
+local function closeHub()
+	main.Visible = false
+end
+
+toggle.Activated:Connect(function()
+	if main.Visible then
+		closeHub()
+	else
+		openHub()
+	end
 end)
 
-closeBtn.MouseButton1Click:Connect(function()
-	setWindowOpen(false)
-end)
+close.Activated:Connect(closeHub)
 
-local minimized = false
-minBtn.MouseButton1Click:Connect(function()
+minimize.Activated:Connect(function()
 	minimized = not minimized
-	tabSide.Visible = not minimized
-	contentHolder.Visible = not minimized
-	main.Size = minimized and UDim2.new(0, 520, 0, 42) or UDim2.new(0, 520, 0, 320)
-	minBtn.Text = minimized and "+" or "-"
+	sidebar.Visible = not minimized
+	content.Visible = not minimized
+	minimize.Text = minimized and "+" or "-"
+	applyMainSize()
 end)
 
 player.CharacterAdded:Connect(function()
@@ -2702,9 +2860,13 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 end)
 
--- Default active tab: Home
-pages["Home"].Visible = true
-tabButtons["Home"].BackgroundColor3 = ACCENT
-tabButtons["Home"].TextColor3 = WHITE
+activeTabName = "Home"
+refreshTabsVisual()
 
-print("[TDUONG V2.2] Loaded OK! GUI parent:", tostring(gui.Parent))
+print("[TDUONG HUB V2.3] Full Edition loaded successfully")
+
+task.delay(1, function()
+	if gui.Parent then
+		print("[TDUONG HUB] Press TD to open the menu")
+	end
+end)
